@@ -7,7 +7,6 @@
  * * `claude` - CLAUDE
  * * `codex` - CODEX
  * * `copilot` - COPILOT
- * * `cursor` - CURSOR
  * * `devin` - DEVIN
  * * `gemini` - GEMINI
  * * `grok` - GROK
@@ -21,7 +20,6 @@ export enum LocalAgent {
   CLAUDE = "claude",
   CODEX = "codex",
   COPILOT = "copilot",
-  CURSOR = "cursor",
   DEVIN = "devin",
   GEMINI = "gemini",
   GROK = "grok",
