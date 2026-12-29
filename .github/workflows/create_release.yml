@@ -21,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   tag-release:
@@ -31,19 +32,11 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
 
     steps:
-      - name: Create release app token
-        uses: actions/create-github-app-token@v3.3.0
-        id: app-token
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-
       - name: Checkout repo
         uses: actions/checkout@v7.0.1
         with:
           ref: main
-          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2.2.0
@@ -58,10 +51,24 @@ jobs:
           git add package.json
           git commit -m "Release $tag"
           git tag -a "$tag" -m "Release $tag"
-          git push --atomic origin HEAD:main "$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
         env:
           RELEASE_TYPE: ${{ inputs.type }}
+
+      - name: Create release app token
+        uses: actions/create-github-app-token@v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+
+      - name: Push release commit and tag
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            push --atomic origin HEAD:main "refs/tags/$RELEASE_TAG"
 
   create-release:
     name: Create a release
@@ -70,11 +77,10 @@ jobs:
 
     steps:
       - name: Create release app token
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.5.0
         id: app-token
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
 
       - name: Create a release
